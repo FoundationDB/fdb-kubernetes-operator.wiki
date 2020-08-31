@@ -56,3 +56,7 @@ This cluster deals with a cluster called `sample-cluster`. This cluster has 3 st
 This will leave the cluster with six storage server processes, spread across three disks. The total usable disk space of the cluster will remain the same. Each container will have the same resource allocation as it did when we had 1 storage server per disk.
 
 If the user wants to expand the disk size or other resource requirements to reflect the new storage server density, it will be safe to make those changes at the same time that the user updates the storageServerPerDisk setting. As long as those settings are scoped at the `storage` instance type in the spec, they will only affect the newly created storage servers, and the conversion flow will be the same as the flow outlined above. If the resource settings are scoped at the `general` instance type in the spec, they will impact the log processes and any other processes in the cluster.
+
+## Related Links
+
+[Forum Discussion](https://forums.foundationdb.org/t/design-discussion-running-multiple-storage-servers-per-disk-on-kubernetes/2320)
