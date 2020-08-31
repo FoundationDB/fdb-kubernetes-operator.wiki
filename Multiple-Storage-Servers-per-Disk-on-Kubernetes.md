@@ -1,5 +1,3 @@
-# Multiple Storage Servers per Disk on Kubernetes
-
 ## Background
 
 It is common to provision FoundationDB with multiple storage servers on a single disk. This allows more efficient use of IOPS, since a storage server can easily saturate its CPUs before saturating the IOPS of the SSD. In the Kubernetes operator, we only provision a single storage server per disk. This decision was made in order to simplify the implementation, and the management of the processes, and provide more granular resource usage by limiting the standard pod size. We've received feedback from the community telling us that people are interested in exploring denser storage server packing, and we believe it is time to support these configurations.
