@@ -22,7 +22,7 @@ The only way to safely remove a process is to exclude it from the database, whic
 
 In some failure scenarios, pods can get stuck in the Terminating state. For instance, this can happen when the kubelet is partitioned from the rest of the control plane. The operator does not consider the removal complete until the pod is gone, because when it is in a Terminating state we cannot determine if the process is still running, and if it will rejoin the cluster unexpectedly at a later date. While it is in this state, we leave the process excluded, and note the pending removals in the status, but consider reconciliation complete.
 
-More TBD.
+If the user tries to replace too many pods at once, it can exhaust their resource quota, or the total resources in their Kubernetes cluster. If this is happening across multiple FDB clusters, it can lead to a deadlock where no replacements are able to complete, because all of them have pods that are pending scheduling. 
 
 ## Proposed Design
 
@@ -30,4 +30,4 @@ Details of how your design works. TBD.
 
 ## Related Links
 
-TBD
+* [Problems related to removing processes](https://github.com/FoundationDB/fdb-kubernetes-operator/issues?q=is%3Aissue+is%3Aopen+label%3Aremoval-problems)
