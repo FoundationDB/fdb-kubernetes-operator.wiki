@@ -26,7 +26,23 @@ If the user tries to replace too many pods at once, it can exhaust their resourc
 
 ## Proposed Design
 
-Details of how your design works. TBD.
+### Initiating Replacements
+
+We will add an option to replace processes that have been marked as missing for a configurable duration of time. The default will be to disable this feature. When it is enabled, the default duration to wait before the replacement will be 30 minutes. Once a process has been selected for replacement, it will be added to the pending removals list, and reconciliation will continue with the normal replacement process. The selection of instances for replacement will be dune in the ReplaceMisconfiguredPods action, which already has a similar responsibility.
+
+In order to make sure we consistently detect failures, we will add a new cronjob that runs when automatic replacements are enabled. There will be one instance of the cronjob for every cluster. By default, the frequency of the job will be the same as the replacement wait time. It will use the same service account as the operator by default, and it will need access to the cluster spec, to the list of pods, and to the cluster itself. It will detect missing instances using the same logic that we already use, and if it detects any missing instances it will annotate the cluster resource with a custom annotation set to the current time. This will trigger reconciliation. The cluster spec will offer full customization of the cronjob.
+
+### Making Replacements Smooth
+
+In order for replacements to succeed reliably, we need to handle the case where an instance does not have an IP address and is pending removal. We will add a new step that deletes pods that are pending removal and do not have an IP address. This action will be optional, and off by default. It will only run when the cluster is at its desired fault tolerance. It will only target one instance at a time. It will remove both the pod and the PVC, if they are present, and set a special flag, `exclusionSkipped`, in the `pendingRemovals` list to say that exclusion has been skipped for the instance. This will be treated as equivalent to the instance being excluded completely, but will be tracked in a separate field to distinguish it from a successful exclusion. The handling of `instancesToRemoveWithoutExclusion` will be modified to use the same mechanism. When the `exclusionSkipped` flag is set, the instance will be ignored in the steps for excluding instances and confirming that exclusion has completed. Once we get to the step to remove pods, the operator can proceed as usual, checking that the pod and PVC are fully removed, and then removing the entry from the `pendingRemovals` list.
+
+### Additional Safety Measures
+
+To limit the risk of exclusions causing undesired side-effects or exhausting quota, automatic replacements will be limited to one instance at a time. If there is already an instance pending removal that has not been fully excluded, the operator will not do any automatic replacements. If there is an instance that is fully excluded but is stuck waiting for the pod to terminate, we will allow automatic replacements for other instances to go forward.
+
+We will also build a rollback mechanism for replacements that were not intended. We will add a new field to the spec called `cancelReplacementsForInstance`. This will take a list of instance IDs. Any instance in this list will be re-included in the database, and removed from the `pendingRemovals` list. If an instance ID is in this list, the instance will never be added to the pendingRemovals list again. If this produces a conflict with some other part of the spec, the operator will issue an error and requeue reconciliation. We will need to check for this case when adding instances to `pendingRemovals` in `CheckInstancesToRemove` and `ChooseRemovals`. This rollback mechanism should allow a recovery from a scenario where multiple replacements are deadlocking each other.
+
+When the operator deletes pods without excluding them, it will requeue reconciliation with a minimum 10 minute delay. This should limit the risk of this action running multiple times on different instances within a short period of time. Deleting pods in this way will require a lock, to prevent different instances of the operator from unsafely deleting pods on multiple fault domains.
 
 ## Related Links
 
